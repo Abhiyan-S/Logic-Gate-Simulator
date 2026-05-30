@@ -9,7 +9,7 @@ public class bulb : Gate
     private SpriteRenderer sprite;
 
     Color onColor = Color.blue;
-    Color offColor = new Color(0f,0f,30f/255f,1.0f);
+    Color offColor = new Color(0f,0f,20f/255f,1.0f);
     void Start(){
         inputs.Add(input);
         inputs[0].gate = this;

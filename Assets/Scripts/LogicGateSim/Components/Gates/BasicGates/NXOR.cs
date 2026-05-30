@@ -1,7 +1,7 @@
 public class NXOR : Gate
 {
     void Start(){
-        base.gateName = "XOR";
+        base.gateName = "NXOR";
         base.Init();
     }
 

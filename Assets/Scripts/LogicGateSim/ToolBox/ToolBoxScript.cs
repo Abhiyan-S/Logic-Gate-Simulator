@@ -20,6 +20,6 @@ public class ToolBoxScript : MonoBehaviour
         gameManager.AddSwitch(spawnedWorldPosition);
     }
     public void AddOutput(){
-        gameManager.AddOutput(spawnedWorldPosition);
+        gameManager.AddBulb(spawnedWorldPosition);
     }
 }

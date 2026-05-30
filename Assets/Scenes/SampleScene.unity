@@ -468,7 +468,7 @@ MonoBehaviour:
   NORGate: {fileID: 4310260933430505415, guid: 8dec920028e94d940b1a136dad52d708, type: 3}
   NXORGate: {fileID: 5917093723180969728, guid: 8fbc89820ebfcc84abac896dc4559b52, type: 3}
   toggleSwitch: {fileID: 15387020523698915, guid: fd33f5266fc1dc3489640637571fc85c, type: 3}
-  output: {fileID: 499428595606929299, guid: 1693397be228acb43b068bb444fd2f94, type: 3}
+  bulb: {fileID: 499428595606929299, guid: 1693397be228acb43b068bb444fd2f94, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

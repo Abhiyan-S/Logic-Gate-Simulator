@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,7 +9,8 @@ public class SceneEditor : MonoBehaviour
     private Camera cam;
     private GameManager gameManager;
     [Header("Wire")]
-    private bool drawingLine = false;
+    private bool drawingWire = false;
+    private bool drawingWireFromOutput;
     private Wire currentWire;
     [SerializeField] private GameObject wireRef;
     [Header("UI")]
@@ -20,7 +22,7 @@ public class SceneEditor : MonoBehaviour
     private Vector3 selectionOffset;
     private ISelectable selectedObj;
     private Transform highlightedSprite;
-    void detectGateOutput(Vector2 pos){
+    void DetectGateOutput(Vector2 pos){
         //Ray cast from start too 0.01 unit up
         RaycastHit2D hit = Physics2D.Raycast(pos, new Vector2(0,1), 0.01f);
         if(!hit){ return;}
@@ -29,47 +31,95 @@ public class SceneEditor : MonoBehaviour
         hit.transform.TryGetComponent<GateOutput>(out gateOutput);
 
         if(gateOutput != null){
-
             currentWire = Instantiate(wireRef, Vector2.zero, Quaternion.identity).GetComponent<Wire>();
             currentWire.setStartPoint(gateOutput.transform.position);
-            currentWire.setWireInput(gateOutput);
-            drawingLine = true;
+            currentWire.setWireInput(gateOutput, false);
+            drawingWire = true;
+            drawingWireFromOutput = true;
         }
+    }
+    void DetectGateInput(Vector2 pos){
+        //Ray cast from start too 0.01 unit up
+        RaycastHit2D hit = Physics2D.Raycast(pos, new Vector2(0,1), 0.01f);
+        if(!hit){ return;}
         
+        GateInput gateInput;
+        hit.transform.TryGetComponent<GateInput>(out gateInput);
+
+        if(gateInput != null){
+
+            currentWire = Instantiate(wireRef, Vector2.zero, Quaternion.identity).GetComponent<Wire>();
+            currentWire.setEndPoint(gateInput.transform.position);
+            currentWire.setWireOutput(gateInput, false);
+            gateInput.wire = currentWire;
+            drawingWire = true;
+            drawingWireFromOutput = false;
+        }
     }
     private void DrawWire(){
         Vector2 currentPos = cam.ScreenToWorldPoint(Input.mousePosition);
-        currentWire.setEndPoint(currentPos);
+    
+        if(drawingWireFromOutput){
+            currentWire.setEndPoint(currentPos);
+        }
+        else{
+            currentWire.setStartPoint(currentPos);
+        }
 
         if(Input.GetMouseButtonUp(0)){ 
-            drawingLine = false;
+            drawingWire = false;
             RaycastHit2D hit = Physics2D.Raycast(currentPos, new Vector2(0,1), 0.01f);
             if(!hit){
                 Destroy(currentWire.gameObject);
                 currentWire = null;
                 return;
             }
-            GateInput gateInput;
-            hit.transform.TryGetComponent<GateInput>(out gateInput);
-            if(gateInput == null){
-                Destroy(currentWire.gameObject);
-                currentWire = null;
-            }
-            if(gateInput.wire != null){// Discard if the input is already connected with a wire
-                Destroy(currentWire.gameObject);
-                currentWire = null;
+
+            if(drawingWireFromOutput){
+                GateInput gateInput;
+                hit.transform.TryGetComponent<GateInput>(out gateInput);
+                if(gateInput == null){
+                    Destroy(currentWire.gameObject);
+                    currentWire = null;
+                }
+                else if(gateInput.wire != null){// Discard if the input is already connected with a wire
+                    Destroy(currentWire.gameObject);
+                    currentWire = null;
+                }
+                else{
+                    WiresParent currentWireParent = new GameObject(currentWire.name).AddComponent<WiresParent>();
+                    currentWire.SetParent(currentWireParent);
+                    currentWireParent.startWire = currentWire;
+                    currentWireParent.endWire = currentWire;
+                    currentWireParent.transform.position += new Vector3(0,0,1);
+
+                    currentWire.setEndPoint(gateInput.transform.position);
+                    currentWire.setWireOutput(gateInput, true);
+                    currentWire.wireInput.addWire(currentWire);
+                    gateInput.wire = currentWire;
+                    currentWire.UpdateCollider();
+                }
             }
             else{
-                WiresParent currentWireParent = new GameObject(currentWire.name).AddComponent<WiresParent>();
-                currentWire.SetParent(currentWireParent);
-                currentWireParent.startWire = currentWire;
-                currentWireParent.endWire = currentWire;
+                GateOutput gateOutput;
+                hit.transform.TryGetComponent<GateOutput>(out gateOutput);
+                if(gateOutput == null){
+                    Destroy(currentWire.gameObject);
+                    currentWire = null;
+                }
+                else{
+                    WiresParent currentWireParent = new GameObject(currentWire.name).AddComponent<WiresParent>();
+                    currentWire.SetParent(currentWireParent);
+                    currentWireParent.startWire = currentWire;
+                    currentWireParent.endWire = currentWire;
+                    currentWireParent.transform.position += new Vector3(0,0,1);
 
-                currentWire.setEndPoint(gateInput.transform.position);
-                currentWire.setWireOutput(gateInput);
-                currentWire.wireInput.addWire(currentWire);
-                gateInput.wire = currentWire;
-                currentWire.UpdateCollider();
+                    currentWire.setStartPoint(gateOutput.transform.position);
+                    currentWire.setWireInput(gateOutput, true);
+                    currentWire.wireInput.addWire(currentWire);
+                    gateOutput.addWire(currentWire);
+                    currentWire.UpdateCollider();
+                }
             }
         }
     }
@@ -100,9 +150,13 @@ public class SceneEditor : MonoBehaviour
             movingObj = true;
         }
     }
+    public void SelectObject(Transform obj){
+        selectedObj = obj.GetComponent<ISelectable>();
+        highlight(obj);
+    }
     private void select(Vector2 pos){
         RaycastHit2D hit = Physics2D.Raycast(pos, new Vector2(0,1), 0.01f);
-        if(!hit){ return;}
+        if(!hit){ return; }
 
         hit.transform.TryGetComponent<ISelectable>(out selectedObj);
         if(selectedObj == null){
@@ -156,7 +210,8 @@ public class SceneEditor : MonoBehaviour
                 Destroy(toolBox.gameObject);
             }
             Vector2 pos = cam.ScreenToWorldPoint(Input.mousePosition);
-            detectGateOutput(pos);
+            DetectGateOutput(pos);
+            DetectGateInput(pos);
             select(pos);
         }
 
@@ -167,7 +222,7 @@ public class SceneEditor : MonoBehaviour
             }
         }
 
-        if(drawingLine){
+        if(drawingWire){
             DrawWire();
         }
         HandleSelectedMovement();

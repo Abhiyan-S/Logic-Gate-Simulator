@@ -18,7 +18,7 @@ public class GameManager : MonoBehaviour
     
     [SerializeField] private Transform toggleSwitch;
     [Header("Output")]
-    [SerializeField] private Transform output;
+    [SerializeField] private Transform bulb;
     private SceneEditor sceneEditor;
     void Start()
     {
@@ -27,18 +27,20 @@ public class GameManager : MonoBehaviour
     }
 
     public void CreateGate(int id, Vector2 pos){
-        Instantiate(gatesReference[id], pos, gatesReference[id].rotation);
-
+        Transform gate = Instantiate(gatesReference[id], pos, gatesReference[id].rotation);
+        sceneEditor.SelectObject(gate);
         Destroy(sceneEditor.toolBox.gameObject);
     }
 
     public void AddSwitch(Vector2 pos){
-        Instantiate(toggleSwitch, pos, toggleSwitch.rotation);
+        Transform input = Instantiate(toggleSwitch, pos, toggleSwitch.rotation);
+        sceneEditor.SelectObject(input);
         Destroy(sceneEditor.toolBox.gameObject);
     }
 
-    public void AddOutput(Vector2 pos){
-        Instantiate(output, pos, output.rotation);
+    public void AddBulb(Vector2 pos){
+        Transform output = Instantiate(bulb, pos, bulb.rotation);
+        sceneEditor.SelectObject(output);
         Destroy(sceneEditor.toolBox.gameObject);
     }
 }

@@ -43,12 +43,17 @@ public class Wire : MonoBehaviour
     public void setEndPoint(Vector2 pos){
         line.SetPosition(line.positionCount-1, pos);
     }
-    public void setWireOutput(GateInput gateInput){
+    public void setWireOutput(GateInput gateInput, bool update){
         wireOutput = gateInput;
-        sendSignal((byte)wireInput.state);
+        if(update){
+            sendSignal((byte)wireInput.state);
+        }
     }
-    public void setWireInput(GateOutput gateOutput){
+    public void setWireInput(GateOutput gateOutput, bool update){
         wireInput = gateOutput;
+        if(update){
+            sendSignal((byte)wireInput.state);
+        }
     }
     public void MovePoint(int index, Vector2 pos){
         line.SetPosition(index, pos);
@@ -106,6 +111,12 @@ public class Wire : MonoBehaviour
     }
 
     public void DeleteWire(){
+        if(wireOutput){
+            wireOutput.wire = null;
+        }
+        if(wireInput){
+            wireInput.wires.Remove(this);
+        }
         parent.DeleteWire();
     }
 }

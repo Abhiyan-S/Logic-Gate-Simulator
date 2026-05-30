@@ -1,14 +1,9 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class WireKnob : MonoBehaviour, ISelectable
 {
-    // Start is called before the first frame update
-    private int index;
     private Wire inputWire;
     private Wire outputWire;
-
     public void SetWires(Wire input, Wire output){
         inputWire = input;
         outputWire = output;
@@ -26,6 +21,18 @@ public class WireKnob : MonoBehaviour, ISelectable
     }
 
     public void Delete(){
-        
+        if(outputWire.outputKnob != null){
+            inputWire.setEndPoint(outputWire.outputKnob.transform.position);
+            outputWire.outputKnob.inputWire = inputWire;
+            inputWire.outputKnob = outputWire.outputKnob;
+        }
+        else if(outputWire.wireOutput != null){
+            inputWire.setEndPoint(outputWire.wireOutput.transform.position);
+            outputWire.wireOutput.wire = inputWire;
+            inputWire.wireOutput = outputWire.wireOutput;
+        }
+        inputWire.UpdateCollider();
+        Destroy(outputWire.gameObject);
+        Destroy(gameObject);
     }
 }
